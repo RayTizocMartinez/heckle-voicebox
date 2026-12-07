@@ -1,0 +1,320 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#0d0b0a">
+<title>Heckle Bot Voice Box</title>
+<style>
+:root{--bg:#0d0b0a;--panel:#191512;--line:#3a302a;--ink:#f1e6d8;--dim:#a08f7e;--hot:#ff3b2f;--go:#4dff74;--warn:#ffb020}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}
+main{max-width:720px;margin:0 auto;padding:16px 16px 40px}
+h1{font:800 22px/1.1 ui-monospace,Menlo,Consolas,monospace;margin:4px 0 2px;letter-spacing:.02em}
+.sub{color:var(--dim);font-size:14px;margin:0 0 14px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin:12px 0}
+button,select{font:inherit;color:var(--ink);background:#26201b;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:8px 14px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--warn);outline-offset:2px}
+#start{width:100%;font-size:20px;font-weight:700;min-height:72px;background:#2d1512;border-color:var(--hot)}
+#talk{width:100%;min-height:150px;font:900 44px/1 ui-monospace,Menlo,monospace;letter-spacing:.06em;border-radius:18px;border:3px solid var(--line);background:#1f1a17;color:var(--dim);touch-action:none;user-select:none;-webkit-user-select:none}
+#talk.on{background:#3a0d0a;border-color:var(--hot);color:#fff;box-shadow:0 0 40px #ff3b2f55 inset,0 0 24px #ff3b2f44}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.row>*{flex:1 1 140px}
+.hint{color:var(--dim);font-size:13px;margin:8px 0 0}
+.m{display:grid;grid-template-columns:44px 1fr 18px;gap:8px;align-items:center;margin:6px 0;font:600 13px ui-monospace,Menlo,monospace;color:var(--dim)}
+.bar{position:relative;height:16px;background:#0a0807;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.fill{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--go) 0 70%,var(--warn) 70% 88%,var(--hot) 88%)}
+.mark{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.8}
+.lamp{width:14px;height:14px;border-radius:50%;background:#2a2320;border:1px solid var(--line)}
+.lamp.on{background:var(--go);box-shadow:0 0 8px var(--go)}
+#pre{display:flex;gap:8px;flex-wrap:wrap}
+#pre button{flex:0 0 auto;min-height:40px;padding:6px 12px;font-size:15px}
+#pre button.sel{border-color:var(--warn);color:var(--warn)}
+.s{display:grid;grid-template-columns:96px 1fr 64px;gap:10px;align-items:center;padding:6px 0}
+.s span{font-size:14px;color:var(--dim)}
+.s output{font:600 13px ui-monospace,Menlo,monospace;text-align:right;white-space:nowrap}
+input[type=range]{width:100%;height:32px;accent-color:var(--hot)}
+h2{font:700 15px ui-monospace,Menlo,monospace;margin:0 0 8px;color:var(--warn)}
+ul{margin:6px 0 0;padding-left:20px;color:var(--dim);font-size:14px}
+li{margin:4px 0}
+.hide{display:none!important}
+#stat{font:13px ui-monospace,Menlo,monospace;color:var(--dim)}
+#err{color:var(--hot);font-size:14px}
+</style>
+</head>
+<body>
+<main>
+<h1>HECKLE BOT // VOICE BOX</h1>
+<p class="sub">Live voice changer. Lav in, dummy speaker out.</p>
+
+<button id="start">▶ Start voice box</button>
+<p id="err"></p>
+
+<div id="ui" class="hide">
+  <button id="talk" aria-pressed="false">MUTED</button>
+  <div class="row" style="margin-top:8px">
+    <select id="mode" aria-label="Talk mode">
+      <option value="toggle">Tap to toggle</option>
+      <option value="hold">Hold to talk</option>
+    </select>
+    <div id="stat"></div>
+  </div>
+  <p class="hint">Spacebar or M works too, if a keyboard or a Bluetooth page-turner is connected.</p>
+
+  <div class="panel">
+    <div class="m"><span>IN</span><div class="bar"><div class="fill" id="fIn"></div><div class="mark" id="gMark"></div></div><div class="lamp" id="lamp" title="Gate open"></div></div>
+    <div class="m"><span>OUT</span><div class="bar"><div class="fill" id="fOut"></div></div><div></div></div>
+    <p class="hint">The white line is the gate. Set it just above the IN level when you're silent, so the hiss and room noise stay off.</p>
+  </div>
+
+  <div class="panel">
+    <h2>Devices</h2>
+    <div class="row">
+      <select id="inp" aria-label="Microphone"></select>
+      <select id="outp" aria-label="Output" class="hide"></select>
+    </div>
+    <p class="hint">Pick the Bower receiver as the mic. If it isn't listed, unplug it, plug it back in and tap Rescan.</p>
+    <button id="rescan" style="margin-top:8px">Rescan</button>
+  </div>
+
+  <div class="panel">
+    <h2>Voices</h2>
+    <div id="pre"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Fine tune</h2>
+    <div id="sl"></div>
+  </div>
+
+  <div class="panel">
+    <h2>Show-night checklist</h2>
+    <ul>
+      <li>Start muted. Bring Volume up slowly with the dummy in place. If it squeals, lower Mic gain before Volume.</li>
+      <li>The foam box makes voices boxy. Pull Body down and push Presence up until you sound clear.</li>
+      <li>Turn on Do Not Disturb. This page keeps the screen awake while it's running.</li>
+      <li>Stay in this tab. Switching apps can make the phone pause the audio.</li>
+    </ul>
+  </div>
+</div>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const db=x=>Math.pow(10,x/20);
+
+// key, label, min, max, step, unit, default
+const SL=[
+ ['inGain','Mic gain',0,30,0.5,'dB',6],
+ ['gate','Gate',-80,-20,1,'dB',-55],
+ ['pitch','Pitch',-12,12,0.5,'st',4],
+ ['drive','Grit',0,100,1,'%',15],
+ ['body','Body',-12,12,0.5,'dB',-2],
+ ['presence','Presence',-6,15,0.5,'dB',6],
+ ['radio','Radio',0,100,1,'%',10],
+ ['ringMix','Robot',0,100,1,'%',0],
+ ['ringFreq','Robot rate',10,400,1,'Hz',60],
+ ['bits','Crush',4,16,1,'bit',16],
+ ['down','Lo-fi',1,16,1,'×',1],
+ ['vol','Volume',-24,12,0.5,'dB',0]];
+const VOICE_KEYS=['pitch','drive','body','presence','radio','ringMix','ringFreq','bits','down'];
+const BASE={pitch:0,drive:0,body:0,presence:4,radio:0,ringMix:0,ringFreq:60,bits:16,down:1};
+const PRE={
+ 'Dummy':{pitch:4,drive:15,body:-2,presence:6,radio:10},
+ 'Clean':{presence:4},
+ 'Gremlin':{pitch:8,drive:25,body:-6,presence:5,radio:15,bits:10,down:2},
+ 'Demon':{pitch:-7,drive:35,body:6,presence:3,ringMix:10,ringFreq:30},
+ 'Robot':{pitch:-1,drive:10,body:-2,presence:6,radio:20,ringMix:55,ringFreq:70,bits:12},
+ 'Old radio':{pitch:1,drive:40,body:-4,presence:6,radio:80},
+ 'Possessed':{pitch:-4,drive:20,body:2,presence:5,ringMix:25,ringFreq:28}};
+
+let S={preset:'Dummy',mode:'toggle',dev:'',out:''};
+SL.forEach(d=>S[d[0]]=d[6]);
+try{Object.assign(S,JSON.parse(localStorage.getItem('hbvb')||'{}'))}catch(e){}
+const save=()=>{try{localStorage.setItem('hbvb',JSON.stringify(S))}catch(e){}};
+
+// ---------- UI ----------
+$('#sl').innerHTML=SL.map(([k,l,mn,mx,st])=>
+ `<label class="s"><span>${l}</span><input type="range" id="k_${k}" min="${mn}" max="${mx}" step="${st}"><output id="o_${k}"></output></label>`).join('');
+$('#pre').innerHTML=Object.keys(PRE).map(n=>`<button data-p="${n}">${n}</button>`).join('');
+
+function fmt(k,v){const d=SL.find(x=>x[0]===k);const u=d[5];
+ if(k==='bits'&&v>=16)return'off'; if(k==='down'&&v<=1)return'off';
+ if(k==='pitch')return(v>0?'+':'')+v+' st';
+ return v+(u==='%'||u==='×'?u:' '+u);}
+function syncUI(){
+ SL.forEach(([k])=>{$('#k_'+k).value=S[k];$('#o_'+k).textContent=fmt(k,S[k])});
+ document.querySelectorAll('#pre button').forEach(b=>b.classList.toggle('sel',b.dataset.p===S.preset));
+ $('#mode').value=S.mode;
+ if(ctx)$('#gMark').style.left=pct(S.gate)+'%';
+}
+SL.forEach(([k])=>$('#k_'+k).addEventListener('input',e=>{
+ S[k]=parseFloat(e.target.value);$('#o_'+k).textContent=fmt(k,S[k]);
+ if(VOICE_KEYS.includes(k)){S.preset='';document.querySelectorAll('#pre button').forEach(b=>b.classList.remove('sel'))}
+ if(k==='gate')$('#gMark').style.left=pct(S.gate)+'%';
+ apply();save();}));
+$('#pre').addEventListener('click',e=>{const n=e.target.dataset&&e.target.dataset.p;if(!n)return;
+ Object.assign(S,BASE,PRE[n]);S.preset=n;syncUI();apply();save();});
+$('#mode').addEventListener('change',e=>{S.mode=e.target.value;save();setLive(false)});
+
+// ---------- Audio ----------
+const WORKLET=`
+class VoiceBox extends AudioWorkletProcessor{
+ static get parameterDescriptors(){return[
+  {name:'pitch',defaultValue:0,minValue:-12,maxValue:12,automationRate:'k-rate'},
+  {name:'gate',defaultValue:-55,minValue:-100,maxValue:0,automationRate:'k-rate'},
+  {name:'ringFreq',defaultValue:60,minValue:1,maxValue:2000,automationRate:'k-rate'},
+  {name:'ringMix',defaultValue:0,minValue:0,maxValue:1,automationRate:'k-rate'},
+  {name:'bits',defaultValue:16,minValue:2,maxValue:16,automationRate:'k-rate'},
+  {name:'down',defaultValue:1,minValue:1,maxValue:32,automationRate:'k-rate'}]}
+ constructor(){super();this.N=8192;this.buf=new Float32Array(this.N);this.w=0;this.ph=0;
+  this.W=Math.round(sampleRate*0.032);this.env=0;this.g=0;this.rph=0;this.hold=0;this.hc=0;
+  this.pk=0;this.blk=0;
+  this.atk=1-Math.exp(-1/(sampleRate*0.002));this.rel=1-Math.exp(-1/(sampleRate*0.18));}
+ rd(d){let p=this.w-d;if(p<0)p+=this.N;const i=p|0,f=p-i;const a=this.buf[i],b=this.buf[(i+1)%this.N];return a+(b-a)*f}
+ process(ins,outs,P){
+  const out=outs[0];if(!out||!out[0])return true;const o=out[0];const inp=ins[0]&&ins[0][0];
+  if(!inp){o.fill(0);return true}
+  const st=P.pitch[0],r=Math.pow(2,st/12),inc=(1-r)/this.W,shift=Math.abs(st)>0.01;
+  const thr=Math.pow(10,P.gate[0]/20),rm=P.ringMix[0],rinc=2*Math.PI*P.ringFreq[0]/sampleRate;
+  const bits=P.bits[0],q=Math.pow(2,bits-1),dn=Math.max(1,Math.round(P.down[0]));
+  for(let n=0;n<inp.length;n++){
+   const x=inp[n],ax=x<0?-x:x;if(ax>this.pk)this.pk=ax;
+   this.env+=(ax>this.env?this.atk:this.rel)*(ax-this.env);
+   const tg=this.env>thr?1:0;this.g+=(tg-this.g)*(tg>this.g?0.02:0.0004);
+   this.buf[this.w]=x;let y=x;
+   if(shift){
+    let p2=this.ph+0.5;if(p2>=1)p2-=1;
+    const s1=Math.sin(Math.PI*this.ph),s2=Math.sin(Math.PI*p2);
+    y=this.rd(1+this.ph*this.W)*s1*s1+this.rd(1+p2*this.W)*s2*s2;
+    this.ph+=inc;if(this.ph<0)this.ph+=1;else if(this.ph>=1)this.ph-=1;}
+   this.w=(this.w+1)%this.N;
+   if(rm>0){this.rph+=rinc;if(this.rph>6.283185307)this.rph-=6.283185307;y=y*(1-rm)+y*Math.sin(this.rph)*rm*1.4;}
+   if(dn>1){if(this.hc<=0){this.hold=y;this.hc=dn}this.hc--;y=this.hold;}
+   if(bits<16)y=Math.round(y*q)/q;
+   o[n]=y*this.g;}
+  for(let c=1;c<out.length;c++)out[c].set(o);
+  if(++this.blk>=4){this.port.postMessage({i:this.pk,g:this.g});this.pk=0;this.blk=0;}
+  return true;}}
+registerProcessor('voicebox',VoiceBox);`;
+
+let ctx,vb,src,stream,N={},live=false,inLvl=0,gateG=0,wake=null;
+const pct=d=>Math.max(0,Math.min(100,(d+72)/72*100)); // -72dB..0dB
+
+function curve(d){const k=1+d*0.08,n=2048,c=new Float32Array(n);
+ for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=Math.tanh(k*x)/Math.sqrt(k)}return c}
+
+function apply(){
+ if(!ctx)return;const t=ctx.currentTime,P=(p,v)=>p.setTargetAtTime(v,t,0.03),V=n=>vb.parameters.get(n);
+ P(N.in.gain,db(S.inGain));
+ V('gate').setValueAtTime(S.gate,t);V('pitch').setValueAtTime(S.pitch,t);
+ V('ringMix').setValueAtTime(S.ringMix/100,t);V('ringFreq').setValueAtTime(S.ringFreq,t);
+ V('bits').setValueAtTime(S.bits,t);V('down').setValueAtTime(S.down,t);
+ N.sh.curve=curve(S.drive);
+ P(N.body.gain,S.body);P(N.pres.gain,S.presence);
+ const r=S.radio/100;P(N.rhp.frequency,40*Math.pow(650/40,r));P(N.rlp.frequency,16000*Math.pow(2600/16000,r));
+ P(N.vol.gain,db(S.vol));
+ showLatency();
+}
+function showLatency(){
+ const ms=((ctx.baseLatency||0)+(ctx.outputLatency||0))*1000+(Math.abs(S.pitch)>0.01?16:0);
+ $('#stat').textContent=`${ctx.sampleRate/1000} kHz · ~${Math.round(ms)} ms delay`;
+}
+
+async function listDevs(){
+ const ds=await navigator.mediaDevices.enumerateDevices();
+ const ins=ds.filter(d=>d.kind==='audioinput');
+ $('#inp').innerHTML=ins.map((d,i)=>`<option value="${d.deviceId}">${(d.label||'Mic '+(i+1)).replace(/</g,'&lt;')}</option>`).join('');
+ $('#inp').value=S.dev;
+ if(ctx.setSinkId){
+  const outs=ds.filter(d=>d.kind==='audiooutput');
+  if(outs.length>1){$('#outp').classList.remove('hide');
+   $('#outp').innerHTML=outs.map((d,i)=>`<option value="${d.deviceId}">${(d.label||'Output '+(i+1)).replace(/</g,'&lt;')}</option>`).join('');
+   $('#outp').value=S.out||outs[0].deviceId;}
+ }
+}
+async function openMic(id){
+ if(stream)stream.getTracks().forEach(t=>t.stop());if(src)src.disconnect();
+ const c={echoCancellation:false,noiseSuppression:false,autoGainControl:false,channelCount:1};
+ try{stream=await navigator.mediaDevices.getUserMedia({audio:id?{...c,deviceId:{exact:id}}:c})}
+ catch(e){if(!id)throw e;stream=await navigator.mediaDevices.getUserMedia({audio:c})}
+ src=ctx.createMediaStreamSource(stream);src.connect(N.hp);
+ S.dev=stream.getAudioTracks()[0].getSettings().deviceId||id||'';save();
+ await listDevs();
+}
+
+async function start(){
+ $('#err').textContent='';
+ if(!navigator.mediaDevices||!window.AudioWorkletNode){$('#err').textContent='This browser can’t do live audio. Use Chrome, and open the page over https (GitHub Pages works).';return}
+ try{
+  ctx=new AudioContext({latencyHint:'interactive'});
+  const url=URL.createObjectURL(new Blob([WORKLET],{type:'application/javascript'}));
+  await ctx.audioWorklet.addModule(url);
+  N.hp=new BiquadFilterNode(ctx,{type:'highpass',frequency:90,Q:0.7});
+  N.in=new GainNode(ctx);
+  vb=new AudioWorkletNode(ctx,'voicebox',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1]});
+  N.sh=new WaveShaperNode(ctx,{oversample:'4x'});
+  N.body=new BiquadFilterNode(ctx,{type:'lowshelf',frequency:220});
+  N.pres=new BiquadFilterNode(ctx,{type:'peaking',frequency:2800,Q:0.9});
+  N.rhp=new BiquadFilterNode(ctx,{type:'highpass',Q:0.7});
+  N.rlp=new BiquadFilterNode(ctx,{type:'lowpass',Q:0.7});
+  N.comp=new DynamicsCompressorNode(ctx,{threshold:-26,knee:6,ratio:6,attack:0.003,release:0.15});
+  N.vol=new GainNode(ctx);
+  N.lim=new DynamicsCompressorNode(ctx,{threshold:-3,knee:0,ratio:20,attack:0.001,release:0.05});
+  N.mute=new GainNode(ctx,{gain:0});
+  N.an=new AnalyserNode(ctx,{fftSize:1024});
+  N.hp.connect(N.in).connect(vb).connect(N.sh).connect(N.body).connect(N.pres).connect(N.rhp).connect(N.rlp).connect(N.comp).connect(N.vol).connect(N.lim).connect(N.mute).connect(ctx.destination);
+  N.lim.connect(N.an);
+  vb.port.onmessage=e=>{inLvl=e.data.i;gateG=e.data.g};
+  await openMic(S.dev);
+  if(S.out&&ctx.setSinkId){try{await ctx.setSinkId(S.out)}catch(e){}}
+  await ctx.resume();
+  $('#start').classList.add('hide');$('#ui').classList.remove('hide');
+  syncUI();apply();setLive(false);keepAwake();meter();
+ }catch(e){$('#err').textContent='Couldn’t start: '+(e.message||e)+'. Allow the microphone and open the page over https.';}
+}
+
+function setLive(v){
+ live=v;if(ctx)N.mute.gain.setTargetAtTime(v?1:0,ctx.currentTime,0.012);
+ const b=$('#talk');b.classList.toggle('on',v);b.setAttribute('aria-pressed',v);
+ b.textContent=v?'LIVE':(S.mode==='hold'?'HOLD TO TALK':'MUTED');
+}
+const tb=$('#talk');
+tb.addEventListener('pointerdown',e=>{e.preventDefault();if(ctx&&ctx.state!=='running')ctx.resume();
+ if(S.mode==='hold'){tb.setPointerCapture(e.pointerId);setLive(true)}else setLive(!live)});
+['pointerup','pointercancel'].forEach(ev=>tb.addEventListener(ev,()=>{if(S.mode==='hold')setLive(false)}));
+tb.addEventListener('contextmenu',e=>e.preventDefault());
+document.addEventListener('keydown',e=>{
+ if(!ctx||e.repeat||e.target.tagName==='SELECT')return;
+ if(e.code==='Space'||e.key==='m'||e.key==='M'||e.key==='PageDown'||e.key==='PageUp'){e.preventDefault();
+  if(S.mode==='hold')setLive(true);else setLive(!live);}});
+document.addEventListener('keyup',e=>{
+ if(!ctx||S.mode!=='hold')return;
+ if(e.code==='Space'||e.key==='m'||e.key==='M'||e.key==='PageDown'||e.key==='PageUp')setLive(false);});
+
+$('#inp').addEventListener('change',e=>openMic(e.target.value).catch(err=>$('#err').textContent=err.message));
+$('#outp').addEventListener('change',async e=>{try{await ctx.setSinkId(e.target.value);S.out=e.target.value;save()}catch(err){$('#err').textContent=err.message}});
+$('#rescan').addEventListener('click',()=>listDevs());
+navigator.mediaDevices&&navigator.mediaDevices.addEventListener&&navigator.mediaDevices.addEventListener('devicechange',()=>{if(ctx)listDevs()});
+
+async function keepAwake(){try{if('wakeLock' in navigator)wake=await navigator.wakeLock.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&ctx){keepAwake();ctx.resume()}});
+
+const buf=new Float32Array(1024);let oPk=0,iPk=0;
+function meter(){
+ N.an.getFloatTimeDomainData(buf);let p=0;for(let i=0;i<buf.length;i++){const a=Math.abs(buf[i]);if(a>p)p=a}
+ oPk=Math.max(p,oPk*0.9);iPk=Math.max(inLvl,iPk*0.9);
+ const toDb=a=>20*Math.log10(a+1e-9);
+ $('#fIn').style.width=pct(toDb(iPk))+'%';$('#fOut').style.width=pct(toDb(oPk))+'%';
+ $('#fOut').style.opacity=live?1:.35;
+ $('#lamp').classList.toggle('on',gateG>0.5);
+ requestAnimationFrame(meter);
+}
+
+$('#start').addEventListener('click',start);
+syncUI();
+}
+</script>
+</body>
+</html>
